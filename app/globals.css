@@ -185,3 +185,12 @@ html { scroll-padding-top: 90px; }
 .foot-weave { opacity: .22; }
 .foot-weave-l { -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 85%); mask-image: linear-gradient(90deg, #000 0%, transparent 85%); }
 .foot-weave-r { -webkit-mask-image: linear-gradient(270deg, #000 0%, transparent 85%); mask-image: linear-gradient(270deg, #000 0%, transparent 85%); }
+
+/* ---------- "How many tickets?" pop-up ---------- */
+@keyframes fade-in { from { opacity: 0; } }
+.fade-in { animation: fade-in .2s ease-out; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(26px) scale(.97); } }
+.sheet-in { animation: sheet-in .3s cubic-bezier(.2,.9,.3,1); }
+.tc-num:hover { transform: translateY(-2px) scale(1.05); }
+.tc-num:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { .fade-in, .sheet-in { animation: none; } .tc-num { transition: none; } }
