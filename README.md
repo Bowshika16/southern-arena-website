@@ -1,36 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Southern Arena Stadium · Customer website (MVP)
 
-## Getting Started
+Ticket booking website for Southern Arena Stadium, Bo, Sierra Leone, built from the Customer Website MVP SRS v1.
+Next.js (App Router) with a built-in SQLite database, so it runs with no other services.
 
-First, run the development server:
+## Run it
+
+Needs Node.js 22.5 or newer (uses the built-in `node:sqlite`).
 
 ```bash
-npm run dev
+npm install
+npm run dev          # http://localhost:3000, for development
 # or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The database is created and filled with sample fixtures on first start, in `data/southern-arena.db`.
+Delete that file to start again from a clean sample set.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Copy `.env.example` to `.env.local` to change settings. Nothing is required for a local demo.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Test-mode sign-in (on by default)
 
-## Learn More
+For testing the booking and payment flow, **any email address signs in** on the Sign In tab: no password
+and no verification code. A new email gets a ready-made account. This is controlled by `TEST_LOGIN`
+in `lib/config.js`. **Set `TEST_LOGIN=off` in `.env.local` before launch**; real password and
+verification checks then apply.
 
-To learn more about Next.js, take a look at the following resources:
+## Demo sign-in
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+A sample customer with one upcoming booking (two QR tickets) and one past booking is seeded (see `lib/seed.js`):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Email: `demo@southernarena.test`
+- Password: `Demo-Stadium-2027`
 
-## Deploy on Vercel
+Change or remove this account before going live. You can also register a new account; without an
+email service connected, the verification code and the password-reset link are shown on screen
+("demo mode") and every email is saved in the `outbox` table.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## The customer journey
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Home → Matches → Match details → Select seats (seat map) → Ticket details → Booking summary →
+Sign in / Register (→ verify) → Payment → Confirmation with QR tickets → My Account.
+
+| Page | Path |
+| --- | --- |
+| Home | `/` |
+| Matches (filter, pagination, empty state) | `/matches` |
+| Match details | `/matches/[slug]` |
+| Select seats | `/matches/[slug]/seats` |
+| Ticket details, booking summary | `/booking/details`, `/booking/summary` |
+| Sign in, register, forgot password | `/signin` |
+| Verify code, set new password | `/verify`, `/reset-password` |
+| Payment, payment status (pending, failed, expired) | `/checkout/[ref]`, `/checkout/[ref]/status` |
+| Confirmation and tickets | `/bookings/[ref]/confirmation` |
+| My Account, booking details | `/account`, `/bookings/[ref]` |
+| Tickets, About Us, Contact Us (FAQ, refund policy), Seating plan | `/tickets`, `/about`, `/contact`, `/seating-plan` |
+
+## How the rules in the SRS are enforced
+
+- **Prices, fees, totals and availability** are calculated on the server (`lib/bookings.js`). The browser only sends the match and quantities.
+- **Ticket hold**: creating a booking reserves the tickets for `HOLD_MINUTES` (default 10). Expired holds are released automatically.
+- **Pick your own seats**: on Select Seats you first choose a stand on the stadium map (`components/StadiumMap.jsx`), then seats in every category are chosen one by one in a large seat grid (`components/SeatPicker.jsx`) and sent as `seats: { vip: [..], cov: [..] }` with the booking. The server refuses any seat that is already sold or held (`seat_taken`). All four categories have numbered seats.
+- **No overselling**: stock is checked and reserved inside one database transaction.
+- **A booking is confirmed only by a verified payment notification** (`handleProviderEvent`). The signature and amount are checked, and repeated notifications are ignored, so tickets are never issued twice.
+- **Pending payments** keep the tickets held (`PENDING_GRACE_MINUTES`) and the customer is told not to pay again.
+- **QR tickets** carry only a random token (`SA1:<token>`), no personal data. One ticket per seat, with a PDF download.
+- **One entry per ticket**: `POST /api/gate/scan` accepts a ticket once and refuses it afterwards.
+- Passwords are hashed with bcrypt, sessions are signed HTTP-only cookies, forms are rate limited, write requests from other sites are refused, and security headers are set in `next.config.mjs`. Sensitive actions are written to `audit_log`.
+
+## Payments: sandbox now, real gateway later
+
+No merchant account is connected yet, so payment goes to a built-in **test provider page**
+(`/sandbox-pay/...`) where you can approve, decline, or leave the payment pending. No money moves.
+
+To go live with a mobile money or card gateway:
+
+1. In `initiatePayment` (`lib/bookings.js`), call the gateway to create the payment and return its hosted payment page as `redirectUrl`.
+2. Point the gateway's webhook at `POST /api/payments/webhook` and adapt the signature check and field names in `handleProviderEvent` to the gateway's format. Set `PAYMENT_WEBHOOK_SECRET`.
+3. Delete `app/sandbox-pay` and `app/api/sandbox`.
+
+## API
+
+| Group | Endpoints |
+| --- | --- |
+| Authentication | `POST /api/auth/register`, `login`, `logout`, `verify`, `resend`, `forgot`, `reset`; `GET /api/auth/me` |
+| Customer | `GET`, `PATCH /api/customer` |
+| Matches | `GET /api/matches`, `GET /api/matches/[slug]`, `GET /api/teams`, `GET /api/competitions` |
+| Bookings | `GET`, `POST /api/bookings`, `GET /api/bookings/[ref]`, `POST /api/bookings/[ref]/pay`, `GET /api/bookings/[ref]/pdf` |
+| Payments | `POST /api/payments/webhook` (header `x-signature`: HMAC-SHA256 of the raw body) |
+| Gate | `POST /api/gate/scan` (header `x-gate-key`, body `{ "token": "SA1:...", "gate": "Gate A" }`) |
+| Support | `POST /api/contact` |
+
+Generated secrets (session, webhook, gate key) are stored in `data/.secrets.json` unless set in the environment.
+
+## Before launch
+
+- Turn off test-mode sign-in (`TEST_LOGIN=off`).
+- Replace the sample contact details (support phone, email, hours, address, gate opening time) via `.env.local`, the sample refund policy and terms of sale in `app/contact/page.js`, and the mobile money provider list in `components/PaymentForm.jsx`.
+- Replace the sample teams, fixtures, prices and stock in `lib/seed.js` with real data. There is no admin screen in this MVP (out of scope in the SRS); data is managed in the database.
+- The seat map (`components/StadiumMap.jsx`) follows the real ground: a covered main stand along one touchline (VIP blocks in the centre), an open stand opposite (Group Section in the centre) and an open stand behind each goal. Block sizes, rows (A to J) and seat numbers are generated to add up to 6,000 seats; replace them with the verified seat list when available. Seats sold before launch are stored only as a count per category, so the map spreads them over fixed seats (`presoldSeats` in `lib/data.js`).
+- Connect an email service (`SMTP_*`) so codes, reset links and confirmations are sent by email.
+- Confirm you have the right to use the stadium photos in `public/images`.
+- Deploy on a host with a persistent disk (the database is a file), set `AUTH_SECRET`, `PAYMENT_WEBHOOK_SECRET`, `GATE_API_KEY` and `BASE_URL`, and serve over HTTPS. For several servers or heavy traffic, move the tables to PostgreSQL (the queries in `lib/` are plain SQL).
