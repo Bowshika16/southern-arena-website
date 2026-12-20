@@ -11,7 +11,7 @@ import { dateLong, timeShort, dateTime, money } from "@/lib/format";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
-  const m = getMatch((await params).slug);
+  const m = await getMatch((await params).slug);
   return { title: m ? `${m.title} · ${dateLong(m.kickoffAt)}` : "Match not found" };
 }
 
@@ -24,7 +24,7 @@ const CLOSED = {
 
 export default async function MatchDetails({ params }) {
   const { slug } = await params;
-  const match = getMatch(slug);
+  const match = await getMatch(slug);
   if (!match) notFound();
   const closed = CLOSED[match.state];
 

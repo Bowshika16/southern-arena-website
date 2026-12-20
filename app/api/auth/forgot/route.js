@@ -5,7 +5,7 @@ import { issueCode } from "@/lib/auth";
 export const POST = route(async (req) => {
   const b = await body(req);
   const id = str(b.identifier, 200).toLowerCase();
-  const user = get("SELECT * FROM users WHERE email = ? OR REPLACE(phone, ' ', '') = REPLACE(?, ' ', '')", id, id);
+  const user = await get("SELECT * FROM users WHERE email = ? OR REPLACE(phone, ' ', '') = REPLACE(?, ' ', '')", id, id);
   const demoToken = user ? await issueCode(user, "reset") : null;
   // Always the same answer, whether or not the account exists.
   return ok({ ok: true, demoLink: demoToken ? `/reset-password?token=${demoToken}` : null });

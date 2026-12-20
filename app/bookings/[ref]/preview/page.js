@@ -19,7 +19,7 @@ export default async function ConfirmationPreviewPage({ params }) {
   const { ref } = await params;
   const user = await currentUser();
   if (!user) redirect(`/signin?next=/bookings/${ref}/preview`);
-  const b = getBooking(user, ref);
+  const b = await getBooking(user, ref);
   if (!b) notFound();
   if (b.status === "confirmed") redirect(`/bookings/${ref}/confirmation`);
   if (b.view !== "pending_payment") redirect(`/checkout/${ref}/status`);

@@ -15,7 +15,7 @@ export default async function BookingPage({ params }) {
   const { ref } = await params;
   const user = await currentUser();
   if (!user) redirect(`/signin?next=/bookings/${ref}`);
-  const b = getBooking(user, ref);
+  const b = await getBooking(user, ref);
   if (!b) notFound();
   const m = b.match, [cls, label] = statusChip(b);
   const pay = { succeeded: "Paid", failed: "Failed", pending: "Being confirmed", initiated: "Not completed" };

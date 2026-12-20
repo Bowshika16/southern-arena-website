@@ -93,6 +93,16 @@ To go live with a mobile money or card gateway:
 
 Generated secrets (session, webhook, gate key) are stored in `data/.secrets.json` unless set in the environment.
 
+## Hosting on Vercel (needs a Turso database)
+
+By default the site keeps its data in a file (`data/southern-arena.db`). Vercel keeps no disk and runs pages and API routes separately, so sign-in and booking only work there with a hosted database. The site supports [Turso](https://turso.tech) (hosted SQLite) for this:
+
+1. Create a free Turso account and a database, then copy its **database URL** (starts with `libsql://`) and create an **auth token**.
+2. In Vercel: Project → Settings → Environment Variables, add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+3. Redeploy. On the first visit the site creates its tables and loads the sample fixtures by itself.
+
+When `TURSO_DATABASE_URL` is set, the local file is not used. Signing secrets that are not set in the environment are generated once and kept in the database, so every server instance shares them. Without the variable (for example on your own computer) nothing changes.
+
 ## Before launch
 
 - Turn off test-mode sign-in (`TEST_LOGIN=off`).
@@ -101,4 +111,4 @@ Generated secrets (session, webhook, gate key) are stored in `data/.secrets.json
 - The seat map (`components/StadiumMap.jsx`) follows the real ground: a covered main stand along one touchline (VIP blocks in the centre), an open stand opposite (Group Section in the centre) and an open stand behind each goal. Block sizes, rows (A to J) and seat numbers are generated to add up to 6,000 seats; replace them with the verified seat list when available. Seats sold before launch are stored only as a count per category, so the map spreads them over fixed seats (`presoldSeats` in `lib/data.js`).
 - Connect an email service (`SMTP_*`) so codes, reset links and confirmations are sent by email.
 - Confirm you have the right to use the stadium photos in `public/images`.
-- Deploy on a host with a persistent disk (the database is a file), set `AUTH_SECRET`, `PAYMENT_WEBHOOK_SECRET`, `GATE_API_KEY` and `BASE_URL`, and serve over HTTPS. For several servers or heavy traffic, move the tables to PostgreSQL (the queries in `lib/` are plain SQL).
+- Deploy on a host with a persistent disk (the database is a file) or use Turso as described above, set `AUTH_SECRET`, `PAYMENT_WEBHOOK_SECRET`, `GATE_API_KEY` and `BASE_URL`, and serve over HTTPS. For several servers or heavy traffic, move the tables to PostgreSQL (the queries in `lib/` are plain SQL).

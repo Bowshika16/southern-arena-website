@@ -11,7 +11,7 @@ export const metadata = { title: "Select seats" };
 
 export default async function SeatsPage({ params }) {
   const { slug } = await params;
-  const match = getMatch(slug, { withSeats: true });
+  const match = await getMatch(slug, { withSeats: true });
   if (!match) notFound();
   if (!match.bookable) redirect(`/matches/${slug}`); // cancelled, sold out or sales closed
   return (

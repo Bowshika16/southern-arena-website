@@ -13,8 +13,8 @@ export const metadata = { title: "Tickets and prices" };
 const ICON = { vip: "crown", cov: "seat", ga: "people", grp: "group" };
 const WHO = { vip: "Best view of the pitch from the centre of the main stand, with premium seats.", cov: "Numbered seats under the roof on either side of the VIP block.", ga: "Numbered seats behind each goal and in the stand opposite the main stand.", grp: "Two blocks kept for clubs, schools and organisations who want to sit together." };
 
-export default function TicketsPage() {
-  const cats = categoryOverview();
+export default async function TicketsPage() {
+  const cats = await categoryOverview();
   return (
     <>
       <PageHero crumb="Tickets" title="Tickets and" accent="Prices" text="Four ticket categories for every match. Prices can differ by match, and the price you see on the match page is the price you pay, plus the booking fee." image="/images/main-stand.jpg" />

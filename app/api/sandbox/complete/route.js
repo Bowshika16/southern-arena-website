@@ -12,10 +12,10 @@ import { get } from "@/lib/db";
 export const POST = route(async (req) => {
   const user = await requireUser();
   const b = await body(req);
-  const p = paymentForProvider(b.providerRef);
-  if (!p || !get("SELECT 1 x FROM bookings WHERE id = ? AND user_id = ?", p.booking_id, user.id)) throw new ApiError("Payment not found.", 404, "not_found");
+  const p = await paymentForProvider(b.providerRef);
+  if (!p || !await get("SELECT 1 x FROM bookings WHERE id = ? AND user_id = ?", p.booking_id, user.id)) throw new ApiError("Payment not found.", 404, "not_found");
   if (!["succeeded", "failed", "pending"].includes(b.outcome)) throw new ApiError("Unknown outcome.", 400, "invalid");
   const event = JSON.stringify({ id: `evt_${crypto.randomBytes(10).toString("hex")}`, provider_ref: p.provider_ref, status: b.outcome, amount: p.amount });
-  await handleProviderEvent(event, signProviderEvent(event));
+  await handleProviderEvent(event, await signProviderEvent(event));
   return ok({ reference: p.reference });
 }, { limit: { key: "sandbox", max: 20 } });

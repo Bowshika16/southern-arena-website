@@ -19,11 +19,11 @@ const CAT_ART = {
 const FEATURES = [["ticket", "Instant Booking", "Book online in a few steps"], ["qr", "Digital Tickets", "QR code entry at the stadium"], ["shield", "Secure Payments", "Safe and reliable transactions"], ["headset", "Customer Support", "We're here to help"], ["seat", "Choose Your Section", "Pick your stand on the seat map"]];
 const STEPS = [["Pick a match", "Browse upcoming fixtures, dates and kickoff times."], ["Choose your seats", "Pick a section on the stadium seat map and how many tickets you need."], ["Review, sign in and pay", "Check your booking summary, sign in and pay online. Your tickets are held while you pay."], ["Scan in at the gate", "Get a QR ticket for every ticket you buy, by email and in My Account."]];
 
-export default function Home() {
-  const featured = featuredMatch();
-  const { matches: all } = listUpcomingMatches({ pageSize: 12 });
+export default async function Home() {
+  const featured = await featuredMatch();
+  const { matches: all } = await listUpcomingMatches({ pageSize: 12 });
   const upcoming = all.filter((m) => m.slug !== featured?.slug).slice(0, 3);
-  const cats = categoryOverview();
+  const cats = await categoryOverview();
 
   return (
     <>

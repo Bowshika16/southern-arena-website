@@ -6,7 +6,7 @@ import { ticketsPdf } from "@/lib/tickets";
 /** PDF of every ticket in a booking, or one ticket with ?ticket=NUMBER. Owner only. */
 export const GET = route(async (req, ctx) => {
   const { ref } = await ctx.params;
-  const booking = getBooking(await requireUser(), ref);
+  const booking = await getBooking(await requireUser(), ref);
   if (!booking || booking.status !== "confirmed") throw new ApiError("Tickets not found.", 404, "not_found");
   const one = new URL(req.url).searchParams.get("ticket");
   const tickets = one ? booking.tickets.filter((t) => t.number === one) : booking.tickets;

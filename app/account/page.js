@@ -32,7 +32,7 @@ function BookingRow({ b }) {
 export default async function AccountPage() {
   const user = await currentUser();
   if (!user) redirect("/signin?next=/account");
-  const bookings = listBookings(user), now = new Date();
+  const bookings = await listBookings(user), now = new Date();
   const live = (b) => ["confirmed", "pending_payment", "refund_due"].includes(b.status);
   const upcoming = bookings.filter((b) => live(b) && new Date(b.match.kickoffAt) >= now).sort((a, b) => a.match.kickoffAt.localeCompare(b.match.kickoffAt));
   const previous = bookings.filter((b) => !upcoming.includes(b));

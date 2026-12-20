@@ -10,9 +10,9 @@ export const POST = route(async (req) => {
   if (!isPhone(phone)) throw new ApiError("Enter a valid mobile number, for example +232 76 000 000.", 400, "invalid", { field: "phone" });
   validatePassword(b.password);
   if (b.password !== b.confirm) throw new ApiError("The two passwords do not match.", 400, "invalid", { field: "confirm" });
-  if (get("SELECT 1 x FROM users WHERE email = ?", email)) throw new ApiError("An account with this email already exists. Sign in instead.", 409, "exists", { field: "email" });
-  const id = Number(run("INSERT INTO users (name, email, phone, password_hash, created_at) VALUES (?,?,?,?,?)", name, email, phone, await hashPassword(b.password), nowIso()).lastInsertRowid);
-  audit(id, "auth.register", "user", id);
+  if (await get("SELECT 1 x FROM users WHERE email = ?", email)) throw new ApiError("An account with this email already exists. Sign in instead.", 409, "exists", { field: "email" });
+  const id = Number((await run("INSERT INTO users (name, email, phone, password_hash, created_at) VALUES (?,?,?,?,?)", name, email, phone, await hashPassword(b.password), nowIso())).lastInsertRowid);
+  await audit(id, "auth.register", "user", id);
   await startSession(id);
   const demoCode = await issueCode({ id, name, email }, "verify");
   return ok({ ok: true, demoCode }, 201);

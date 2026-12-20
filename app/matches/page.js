@@ -10,8 +10,8 @@ export const metadata = { title: "Upcoming matches" };
 export default async function MatchesPage({ searchParams }) {
   const sp = await searchParams;
   const competition = typeof sp.competition === "string" ? sp.competition : undefined;
-  const { matches, page, pages, total } = listUpcomingMatches({ competition, page: Number(sp.page) || 1 });
-  const comps = listCompetitions();
+  const { matches, page, pages, total } = await listUpcomingMatches({ competition, page: Number(sp.page) || 1 });
+  const comps = await listCompetitions();
   const href = (c, p) => { const q = new URLSearchParams(); if (c) q.set("competition", c); if (p > 1) q.set("page", String(p)); const s = q.toString(); return s ? `/matches?${s}` : "/matches"; };
 
   return (

@@ -28,7 +28,7 @@ export default async function StatusPage({ params }) {
   const { ref } = await params;
   const user = await currentUser();
   if (!user) redirect(`/signin?next=/checkout/${ref}/status`);
-  const b = getBooking(user, ref);
+  const b = await getBooking(user, ref);
   if (!b) notFound();
   if (b.status === "confirmed") redirect(`/bookings/${ref}/confirmation`);
   const seats = `/matches/${b.match.slug}/seats`;

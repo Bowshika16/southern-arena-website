@@ -14,7 +14,7 @@ export default async function ConfirmationPage({ params }) {
   const { ref } = await params;
   const user = await currentUser();
   if (!user) redirect(`/signin?next=/bookings/${ref}/confirmation`);
-  const b = getBooking(user, ref);
+  const b = await getBooking(user, ref);
   if (!b) notFound();
   if (b.status !== "confirmed") redirect(`/checkout/${ref}/status`);
 

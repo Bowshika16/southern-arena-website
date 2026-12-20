@@ -7,7 +7,7 @@ import { config } from "@/lib/config";
 export const POST = route(async (req) => {
   const b = await body(req);
   const id = str(b.identifier, 200).toLowerCase();
-  let user = get("SELECT * FROM users WHERE email = ? OR REPLACE(phone, ' ', '') = REPLACE(?, ' ', '')", id, id);
+  let user = await get("SELECT * FROM users WHERE email = ? OR REPLACE(phone, ' ', '') = REPLACE(?, ' ', '')", id, id);
   if (config.testLogin) {
     // TEST MODE (TEST_LOGIN is not "off"): any email signs in, so the payment flow can be tried quickly.
     // Unknown emails get a ready-made verified account; no password or code is checked.
@@ -16,20 +16,20 @@ export const POST = route(async (req) => {
       const local = id.split("@")[0].replace(/[._-]+/g, " ").replace(/\d+/g, "").trim() || "Test Fan";
       const name = local.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 80);
       const pw = String(b.password || "") || crypto.randomBytes(12).toString("hex");
-      const uid = Number(run("INSERT INTO users (name, email, phone, password_hash, email_verified, created_at) VALUES (?,?,?,?,1,?)", name, id, "+232 76 000 000", await hashPassword(pw), nowIso()).lastInsertRowid);
-      user = get("SELECT * FROM users WHERE id = ?", uid);
-      audit(uid, "auth.test_account_created", "user", uid);
+      const uid = Number((await run("INSERT INTO users (name, email, phone, password_hash, email_verified, created_at) VALUES (?,?,?,?,1,?)", name, id, "+232 76 000 000", await hashPassword(pw), nowIso())).lastInsertRowid);
+      user = await get("SELECT * FROM users WHERE id = ?", uid);
+      await audit(uid, "auth.test_account_created", "user", uid);
     } else if (!user.email_verified) {
-      run("UPDATE users SET email_verified = 1 WHERE id = ?", user.id);
-      user = get("SELECT * FROM users WHERE id = ?", user.id);
+      await run("UPDATE users SET email_verified = 1 WHERE id = ?", user.id);
+      user = await get("SELECT * FROM users WHERE id = ?", user.id);
     }
     await startSession(user.id);
-    audit(user.id, "auth.test_login", "user", user.id);
+    await audit(user.id, "auth.test_login", "user", user.id);
     return ok({ ok: true, user: publicUser(user), testMode: true });
   }
   // Same message either way, so the form does not reveal which accounts exist.
   if (!user || !(await checkPassword(String(b.password || ""), user.password_hash))) throw new ApiError("Those details do not match an account. Check them and try again.", 401, "bad_credentials");
   await startSession(user.id);
-  audit(user.id, "auth.login", "user", user.id);
+  await audit(user.id, "auth.login", "user", user.id);
   return ok({ ok: true, user: publicUser(user) });
 }, { limit: { key: "login", max: 10 } });
