@@ -1,6 +1,6 @@
 import { route, body, ok, str, isEmail, isPhone, ApiError } from "@/lib/api";
 import { get, run, audit } from "@/lib/db";
-import { requireUser, publicUser, checkPassword, hashPassword, validatePassword } from "@/lib/auth";
+import { requireUser, publicUser, checkPassword, hashPassword, validatePassword, startSession } from "@/lib/auth";
 
 export const GET = route(async () => ok({ user: publicUser(await requireUser()) }), { write: false });
 
@@ -22,5 +22,6 @@ export const PATCH = route(async (req) => {
   // A changed email must be verified again before the next booking.
   await run("UPDATE users SET name = ?, email = ?, phone = ?, email_verified = ? WHERE id = ?", name, email, phone, email === user.email ? user.email_verified : 0, user.id);
   await audit(user.id, "customer.updated", "user", user.id);
+  await startSession(user.id); // the session carries the name and contact details
   return ok({ ok: true, user: publicUser(await get("SELECT * FROM users WHERE id = ?", user.id)) });
 }, { limit: { key: "customer", max: 20 } });

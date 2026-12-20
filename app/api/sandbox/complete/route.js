@@ -3,6 +3,7 @@ import { route, body, ok, ApiError } from "@/lib/api";
 import { requireUser } from "@/lib/auth";
 import { paymentForProvider, signProviderEvent, handleProviderEvent } from "@/lib/bookings";
 import { get } from "@/lib/db";
+import { saveSnapshot } from "@/lib/demo";
 
 /**
  * Stands in for the payment provider's own server while no merchant account is connected.
@@ -17,5 +18,6 @@ export const POST = route(async (req) => {
   if (!["succeeded", "failed", "pending"].includes(b.outcome)) throw new ApiError("Unknown outcome.", 400, "invalid");
   const event = JSON.stringify({ id: `evt_${crypto.randomBytes(10).toString("hex")}`, provider_ref: p.provider_ref, status: b.outcome, amount: p.amount });
   await handleProviderEvent(event, await signProviderEvent(event));
+  await saveSnapshot(user, p.reference);
   return ok({ reference: p.reference });
 }, { limit: { key: "sandbox", max: 20 } });

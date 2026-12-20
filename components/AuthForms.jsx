@@ -27,9 +27,10 @@ export default function AuthForms({ next, initial = "login", testLogin = false }
       if (!r.ok) { setError(r.data.error); setBusy(false); return; }
       router.replace(r.data.user.verified ? next : `/verify?next=${enc}`); router.refresh();
     } else if (mode === "register") {
-      if (!f.agree) { setError("Please accept the terms of sale and privacy policy to create an account."); setBusy(false); return; }
+      if (!f.agree && !testLogin) { setError("Please accept the terms of sale and privacy policy to create an account."); setBusy(false); return; }
       const r = await api("/api/auth/register", { method: "POST", body: { name: f.name, email: f.email, phone: f.phone, password: f.password, confirm: f.confirm } });
       if (!r.ok) { setError(r.data.error); setBusy(false); return; }
+      if (r.data.verified) { router.replace(next); router.refresh(); return; }
       if (r.data.demoCode) try { sessionStorage.setItem("sa_demo_code", r.data.demoCode); } catch {}
       router.replace(`/verify?next=${enc}`); router.refresh();
     } else {
@@ -49,16 +50,16 @@ export default function AuthForms({ next, initial = "login", testLogin = false }
           ))}
         </div>
       )}
-      <form key={mode} onSubmit={submit} className="rise flex flex-col gap-4" noValidate={false}>
+      <form key={mode} onSubmit={submit} className="rise flex flex-col gap-4" noValidate={testLogin}>
         {mode === "login" && (<>
           <div><h2 className="text-[23px] font-bold text-navy">Welcome back</h2><p className="text-[14px] text-muted">Sign in with your email or mobile number.</p></div>
-          {testLogin && <Notice tone="hold"><strong>Test mode.</strong> Enter any email address to sign in. No password or verification is needed.</Notice>}
-          <Field id="identifier" label={testLogin ? "Email address" : "Email or mobile number"} type={testLogin ? "email" : "text"} autoComplete="username" placeholder="you@example.com" />
-          <Field id="password" label={testLogin ? "Password (optional in test mode)" : "Password"} type="password" autoComplete="current-password" required={!testLogin} />
+          {testLogin && <Notice tone="hold"><strong>Test mode.</strong> Enter any email address and any password to continue. Nothing is checked.</Notice>}
+          <Field id="identifier" label={testLogin ? "Email address" : "Email or mobile number"} type="text" autoComplete="username" placeholder="you@example.com" />
+          <Field id="password" label="Password" type="password" autoComplete="current-password" required={!testLogin} />
           <button type="button" onClick={() => go("forgot")} className="link -my-1 min-h-11 self-end text-[13px]">Forgot password?</button>
         </>)}
         {mode === "register" && (<>
-          <div><h2 className="text-[23px] font-bold text-navy">Create your account</h2><p className="text-[14px] text-muted">It takes a minute. We will send a code to verify your email.</p></div>
+          <div><h2 className="text-[23px] font-bold text-navy">Create your account</h2><p className="text-[14px] text-muted">{testLogin ? "Test mode: enter any details to continue. Nothing is checked." : "It takes a minute. We will send a code to verify your email."}</p></div>
           <Field id="name" label="Full name" type="text" autoComplete="name" minLength={2} />
           <Field id="email" label="Email address" type="email" autoComplete="email" placeholder="you@example.com" />
           <Field id="phone" label="Mobile number" type="tel" autoComplete="tel" placeholder="+232" />
@@ -75,7 +76,7 @@ export default function AuthForms({ next, initial = "login", testLogin = false }
           ) : <Field id="identifier" label="Email or mobile number" type="text" autoComplete="username" placeholder="you@example.com" />}
         </>)}
         {error && <Notice>{error}</Notice>}
-        {!(mode === "forgot" && sent) && <button type="submit" disabled={busy} className="btn btn-green btn-lg btn-block">{busy ? "One moment…" : mode === "login" ? "Sign In and Continue" : mode === "register" ? "Create Account and Verify" : "Send Reset Link"}</button>}
+        {!(mode === "forgot" && sent) && <button type="submit" disabled={busy} className="btn btn-green btn-lg btn-block">{busy ? "One moment…" : mode === "login" ? "Sign In and Continue" : mode === "register" ? testLogin ? "Create Account and Continue" : "Create Account and Verify" : "Send Reset Link"}</button>}
         {mode === "forgot" && <button type="button" onClick={() => go("login")} className="link min-h-11 self-start">← Back to sign in</button>}
       </form>
       <p className="text-[12px] text-muted">Your password is stored securely and never shared. Need help? <Link href="/contact" className="link">Contact support</Link>.</p>

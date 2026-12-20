@@ -93,7 +93,12 @@ To go live with a mobile money or card gateway:
 
 Generated secrets (session, webhook, gate key) are stored in `data/.secrets.json` unless set in the environment.
 
-## Hosting on Vercel (needs a Turso database)
+## Hosting on Vercel
+
+**Demo, no database needed.** On Vercel without `TURSO_DATABASE_URL` the site runs in a demo mode: any email and password sign in, and the signed-in person and their latest booking are carried in signed cookies, so the whole journey (seats → sign in → sample confirmation → payment → tickets) works for showing the site. Limits: only each visitor's latest booking is kept, seats booked by other visitors are not shared, the data resets by itself, and the signing keys are derived from the site address. It is for demonstrations only, not for real sales.
+
+**Real use on Vercel needs a hosted database:**
+
 
 By default the site keeps its data in a file (`data/southern-arena.db`). Vercel keeps no disk and runs pages and API routes separately, so sign-in and booking only work there with a hosted database. The site supports [Turso](https://turso.tech) (hosted SQLite) for this:
 

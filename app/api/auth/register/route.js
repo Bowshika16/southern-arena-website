@@ -1,9 +1,16 @@
 import { route, body, ok, str, isEmail, isPhone, ApiError } from "@/lib/api";
 import { get, run, nowIso, audit } from "@/lib/db";
-import { hashPassword, validatePassword, startSession, issueCode } from "@/lib/auth";
+import { hashPassword, validatePassword, startSession, issueCode, testAccount } from "@/lib/auth";
+import { config } from "@/lib/config";
 
 export const POST = route(async (req) => {
   const b = await body(req);
+  if (config.testLogin) {
+    // TEST MODE: no checks and no verification code. The account is ready at once.
+    const user = await testAccount({ identifier: b.email, name: b.name, phone: b.phone, password: b.password });
+    await startSession(user.id);
+    return ok({ ok: true, verified: true, testMode: true }, 201);
+  }
   const name = str(b.name, 80), email = str(b.email, 200).toLowerCase(), phone = str(b.phone, 40);
   if (name.length < 2) throw new ApiError("Enter your full name.", 400, "invalid", { field: "name" });
   if (!isEmail(email)) throw new ApiError("Enter a valid email address.", 400, "invalid", { field: "email" });
